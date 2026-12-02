@@ -43,9 +43,12 @@ T["BLINK-E2E-01 accepts a buffer completion through the configured mapping"] = f
   start_blink_child()
   open_buffer_completion()
 
-  child.type_keys "<C-n>"
-  helpers.wait_until(child, "require('blink.cmp').get_selected_item() ~= nil", "Blink completion selection")
-  child.type_keys "<CR>"
+  helpers.wait_until(
+    child,
+    [[next(vim.fn.maparg("<C-y>", "i", false, true)) ~= nil]],
+    "Blink completion acceptance mapping"
+  )
+  child.type_keys "<C-y>"
   helpers.wait_until(
     child,
     "vim.api.nvim_get_current_line() == 'astronvim' and not require('blink.cmp').is_menu_visible()",
