@@ -22,6 +22,9 @@ on:
       visual_neovim:
         required: true
         type: string
+      compatibility_neovim:
+        required: false
+        type: string
       nightly_neovim:
         required: true
         type: string
@@ -54,6 +57,15 @@ jobs:
             architecture: x86_64
             neovim: ${{ inputs.visual_neovim }}
             suite: full
+            archive_root: nvim-linux-x86_64
+            archive_name: nvim-linux-x86_64.tar.gz
+            allow_failure: false
+            runtime_policy: stable
+          - os: ubuntu-latest
+            platform: linux
+            architecture: x86_64
+            neovim: ${{ inputs.compatibility_neovim || '0.13.0' }}
+            suite: semantic-compatibility
             archive_root: nvim-linux-x86_64
             archive_name: nvim-linux-x86_64.tar.gz
             allow_failure: false
@@ -200,16 +212,7 @@ jobs:
               sed -E 's/^NVIM v([0-9]+\.[0-9]+\.[0-9]+).*$/\1/'
           )"
           printf 'requested=%s actual=%s\n' "$REQUESTED_NEOVIM" "$actual"
-          if [ "$RUNTIME_POLICY" = "nightly" ]; then
-            case "$actual" in
-              0.13.*) ;;
-              *)
-                echo "Nightly moved outside the Neovim 0.13" >&2
-                echo "compatibility policy" >&2
-                exit 1
-                ;;
-            esac
-          else
+          if [ "$RUNTIME_POLICY" != "nightly" ]; then
             test "$actual" = "$REQUESTED_NEOVIM"
           fi
 
@@ -243,7 +246,7 @@ jobs:
           export ASTRONVIM_TEST_NVIM="$nvim_child_binary"
           mkdir -p "$ASTRONVIM_TEST_SUMMARY_DIR"
           case "$ASTRONVIM_TEST_SUITE" in
-            semantic|semantic-nightly)
+            semantic|semantic-compatibility|semantic-nightly)
               make -f "$harness_root/Makefile" \
                 test-semantic \
                 SOURCE_ROOT="$source_root" \

@@ -120,6 +120,7 @@ T["CI-CONTRACT-01 delegates Neovim testing and separates unprivileged CI from re
   assert.is_truthy(tests:find("test_repository: AstroNvim/AstroNvim-e2e", 1, true))
   assert.is_truthy(tests:find('minimum_neovim: "0.12.0"', 1, true))
   assert.is_truthy(tests:find('visual_neovim: "0.12.4"', 1, true))
+  assert.is_truthy(tests:find('compatibility_neovim: "0.13.0"', 1, true))
   assert.is_truthy(tests:find('nightly_neovim: "nightly"', 1, true))
   assert.is_truthy(tests:find("timeout_minutes: 30", 1, true))
   assert.is_truthy(tests:find("contents: read", 1, true))
