@@ -606,7 +606,11 @@ local function with_autocmds(options, callback)
         hl_op = function() calls.yanked = (calls.yanked or 0) + 1 end,
         on_yank = function() calls.yanked = (calls.yanked or 0) + 1 end,
       },
-      o = { incsearch = options.incsearch ~= false, hlsearch = options.hlsearch or false },
+      o = {
+        autoread = options.global_autoread == true,
+        incsearch = options.incsearch ~= false,
+        hlsearch = options.hlsearch or false,
+      },
     },
   }, function(spec, context) return callback(spec, calls, context) end)
 end
@@ -688,20 +692,29 @@ T["AUTOCMD-02 handles duplicate sidebar types, invalid windows, and single ordin
   )
 end
 
-T["AUTOCMD-04 dispatches checktime only for real file buffers"] = function()
-  with_autocmds({ buftype = "" }, function(spec, calls)
+T["AUTOCMD-04 dispatches checktime for real file buffers without effective autoread"] = function()
+  with_autocmds({ autoread = vim.NIL }, function(spec, calls)
     autocmd_callback(spec, "checktime")()
-    assert.same({ { target = "cmd", command = "checktime" } }, calls.commands)
+    assert.same({
+      { target = "cmd", command = "checktime" },
+      { target = "cmd", command = "set autoread<" },
+    }, calls.commands)
   end)
 
-  with_autocmds({ buftype = "nofile" }, function(spec, calls)
+  with_autocmds({ autoread = vim.NIL, buftype = "nofile" }, function(spec, calls)
     autocmd_callback(spec, "checktime")()
     assert.equals(0, #calls.commands)
   end)
 
-  with_autocmds({ autoread = vim.NIL }, function(spec, calls)
+  with_autocmds({ autoread = vim.NIL, global_autoread = true }, function(spec, calls)
+    autocmd_callback(spec, "checktime")()
+    assert.equals(0, #calls.commands)
+  end)
+
+  with_autocmds({ autoread = false }, function(spec, calls)
     autocmd_callback(spec, "checktime")()
     assert.same({ { target = "cmd", command = "checktime" } }, calls.commands)
+    assert.is_false(vim.bo.autoread)
   end)
 end
 
