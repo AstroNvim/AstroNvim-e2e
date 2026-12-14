@@ -587,6 +587,7 @@ local function with_autocmds(options, callback)
         buftype = options.buftype or "",
         filetype = options.filetype or "",
       },
+      go = { autoread = options.global_autoread == true },
       b = { astrofile_checked = false, last_loc_restored = false, editorconfig = options.buffer_editorconfig },
       g = { vscode = options.vscode == true, editorconfig = options.global_editorconfig },
       fn = {
@@ -689,19 +690,33 @@ T["AUTOCMD-02 handles duplicate sidebar types, invalid windows, and single ordin
 end
 
 T["AUTOCMD-04 dispatches checktime only for real file buffers"] = function()
-  with_autocmds({ buftype = "" }, function(spec, calls)
+  local function checktime_dispatched(calls)
+    for _, call in ipairs(calls.commands) do
+      if call.target == "cmd" and call.command == "checktime" then return true end
+    end
+    return false
+  end
+
+  with_autocmds({ autoread = false, buftype = "", global_autoread = false }, function(spec, calls)
     autocmd_callback(spec, "checktime")()
-    assert.same({ { target = "cmd", command = "checktime" } }, calls.commands)
+    assert.is_true(checktime_dispatched(calls))
+    assert.is_false(vim.bo.autoread)
   end)
 
-  with_autocmds({ buftype = "nofile" }, function(spec, calls)
+  with_autocmds({ autoread = false, buftype = "nofile", global_autoread = false }, function(spec, calls)
     autocmd_callback(spec, "checktime")()
-    assert.equals(0, #calls.commands)
+    assert.is_false(checktime_dispatched(calls))
   end)
 
-  with_autocmds({ autoread = vim.NIL }, function(spec, calls)
+  with_autocmds({ buftype = "", global_autoread = false }, function(spec, calls)
     autocmd_callback(spec, "checktime")()
-    assert.same({ { target = "cmd", command = "checktime" } }, calls.commands)
+    assert.is_true(checktime_dispatched(calls))
+    assert.is_nil(vim.bo.autoread)
+  end)
+
+  with_autocmds({ buftype = "", global_autoread = true }, function(spec, calls)
+    autocmd_callback(spec, "checktime")()
+    assert.is_false(checktime_dispatched(calls))
   end)
 end
 
