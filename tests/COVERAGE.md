@@ -12,7 +12,7 @@ This map separates user-visible integration from unit contracts and implementati
 | Blink completion | `blink_spec.lua` unit and e2e | Live buffer completion menu acceptance/hide lifecycle plus configured mapping contracts | Add native LSP completion only if that becomes an AstroNvim-owned product contract |
 | Treesitter | `language_helpers_spec.lua`, `core_spec.lua`, `treesitter_spec.lua` e2e | Live Lua parser and large-buffer behavior plus declaration contracts | Add textobject/highlighting assertions only when parser availability is hermetic |
 | Neo-tree | `neo_tree_spec.lua`, screenshots, unit specs | Live UI, external file updates, and OS-specific refresh behavior | Add more watcher timing cases only for observed regressions |
-| Diagnostics and Heirline | `diagnostics_spec.lua`, screenshots, unit specs | Live state and exact visual baseline | Keep semantics portable; isolate exact Ubuntu 0.12.4 visual contracts |
+| Diagnostics and Heirline | `diagnostics_spec.lua`, screenshots, unit specs | Live state and exact visual baseline | Keep semantics portable; isolate exact Ubuntu 0.13.0 visual contracts |
 | Snacks UI | `snacks_spec.lua` | Live dashboard/input/select cleanup | Add error and repeated-session edge cases only where user-visible |
 | Resession | `workflows_spec.lua`, `resession_spec.lua` e2e, unit workflows | Live save/restore across child restart plus mocked forwarding contracts | Add ignored-buffer persistence cases if the real session contract changes |
 | ToggleTerm | `workflows_spec.lua`, `astrocore_spec.lua` | Live terminal windows and mappings | Verify platform-neutral child commands and cleanup |

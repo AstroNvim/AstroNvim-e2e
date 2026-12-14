@@ -466,10 +466,7 @@ end
 function M.assert_visual_baseline(child)
   local actual = visual_version(child)
 
-  assert.is_true(
-    actual.version == config.golden_nvim_version or actual.version == "0.13.0",
-    "Unsupported visual Neovim version: " .. actual.version
-  )
+  assert.equals(config.golden_nvim_version, actual.version, "Unsupported visual Neovim version: " .. actual.version)
   assert.equals("dark", actual.background)
   assert.equals("astrodark", actual.colorscheme)
   assert.is_true(actual.astrotheme_loaded)
