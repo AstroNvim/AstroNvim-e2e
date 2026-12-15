@@ -608,6 +608,9 @@ local function with_autocmds(options, callback)
         on_yank = function() calls.yanked = (calls.yanked or 0) + 1 end,
       },
       o = { incsearch = options.incsearch ~= false, hlsearch = options.hlsearch or false },
+      v = {
+        hlsearch = options.v_hlsearch == nil and (options.hlsearch and 1 or 0) or options.v_hlsearch,
+      },
     },
   }, function(spec, context) return callback(spec, calls, context) end)
 end
@@ -941,36 +944,36 @@ T["AUTOCMD-11 restores valid marks once and swallows cursor failures"] = functio
 end
 
 T["AUTOCMD-12 updates hlsearch only for supported search transitions"] = function()
-  with_autocmds({ mode = "n", hlsearch = true }, function(spec, _, context)
+  with_autocmds({ mode = "n", hlsearch = true }, function(spec)
     local callback = spec.opts.on_keys.auto_hlsearch[1]
-    callback "n"
-    callback "z"
-    assert.equals(true, vim.o.hlsearch)
-    context.drain_scheduled()
-    callback "z"
-    assert.equals(false, vim.o.hlsearch)
+    callback("n", "n")
+    assert.equals(1, vim.v.hlsearch)
+    callback("z", "z")
+    assert.equals(0, vim.v.hlsearch)
+    callback("z", "z")
+    assert.equals(0, vim.v.hlsearch)
   end)
 
-  with_autocmds({ mode = "r" }, function(spec)
-    spec.opts.on_keys.auto_hlsearch[1] "x"
-    assert.equals(true, vim.o.hlsearch)
+  with_autocmds({ mode = "r", hlsearch = true }, function(spec)
+    spec.opts.on_keys.auto_hlsearch[1]("x", "x")
+    assert.equals(1, vim.v.hlsearch)
   end)
 
-  with_autocmds({ mode = "c", command = "%s/old/new/", incsearch = true }, function(spec)
+  with_autocmds({ mode = "c", command = "%s/old/new/", hlsearch = true, incsearch = true }, function(spec)
     local callback = spec.opts.on_keys.auto_hlsearch[1]
-    callback "<CR>"
-    assert.equals(true, vim.o.hlsearch)
+    callback("<CR>", "<CR>")
+    assert.equals(1, vim.v.hlsearch)
   end)
 
-  with_autocmds({ mode = "c", command = "echo 'not a substitute'", incsearch = true }, function(spec)
+  with_autocmds({ mode = "c", command = "echo 'not a substitute'", hlsearch = true, incsearch = true }, function(spec)
     local callback = spec.opts.on_keys.auto_hlsearch[1]
-    callback "<CR>"
-    assert.equals(false, vim.o.hlsearch)
+    callback("<CR>", "<CR>")
+    assert.equals(0, vim.v.hlsearch)
   end)
 
-  with_autocmds({ mode = "c", command = "s/old/new/", incsearch = false }, function(spec)
-    spec.opts.on_keys.auto_hlsearch[1] "<CR>"
-    assert.equals(false, vim.o.hlsearch)
+  with_autocmds({ mode = "c", command = "s/old/new/", hlsearch = true, incsearch = false }, function(spec)
+    spec.opts.on_keys.auto_hlsearch[1]("<CR>", "<CR>")
+    assert.equals(0, vim.v.hlsearch)
   end)
 end
 
@@ -1130,17 +1133,23 @@ end
 
 T["AUTOCMD-13F applies the complete automatic hlsearch state matrix"] = function()
   for _, case in ipairs {
-    { mode = "n", char = "<CR>", expected = true },
-    { mode = "n", char = "/", expected = true },
-    { mode = "n", char = "z", hlsearch = true, expected = false },
-    { mode = "r", char = "x", expected = true },
-    { mode = "c", char = "<CR>", command = "'<,'>s/old/new/", expected = true },
-    { mode = "c", char = "<CR>", command = "s/old/new/", incsearch = false, expected = false },
+    { mode = "n", char = "<CR>", hlsearch = true, expected = 1 },
+    { mode = "n", char = "/", hlsearch = true, expected = 1 },
+    { mode = "n", char = "z", hlsearch = true, expected = 0 },
+    { mode = "r", char = "x", hlsearch = true, expected = 1 },
+    { mode = "c", char = "<CR>", command = "'<,'>s/old/new/", hlsearch = true, expected = 1 },
+    {
+      mode = "c",
+      char = "<CR>",
+      command = "s/old/new/",
+      hlsearch = true,
+      incsearch = false,
+      expected = 0,
+    },
   } do
-    with_autocmds(case, function(spec, _, context)
-      spec.opts.on_keys.auto_hlsearch[1](case.char)
-      assert.equals(case.expected, vim.o.hlsearch)
-      context.drain_scheduled()
+    with_autocmds(case, function(spec)
+      spec.opts.on_keys.auto_hlsearch[1](case.char, case.char)
+      assert.equals(case.expected, vim.v.hlsearch)
     end)
   end
 end

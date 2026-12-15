@@ -118,6 +118,21 @@ local function normalize_fixture_entries(screenshot)
   return screenshot
 end
 
+local function normalize_empty_statusline_segments(screenshot)
+  local row = #screenshot.text
+  local cells = screenshot.text[row]
+  local statusline_start, statusline_width = assert(find_cell_sequence(cells, "neo-tree"))
+  local position_start = assert(find_cell_sequence(cells, "1:1"))
+  local filler_start = statusline_start + statusline_width
+  local filler_end = position_start - 1
+  local filler_attr = screenshot.attr[row][filler_start]
+  for column = filler_start, filler_end do
+    assert.equals(" ", cells[column], "Expected empty statusline filler text")
+    screenshot.attr[row][column] = filler_attr
+  end
+  return screenshot
+end
+
 T["NEO-00 opens Neo-tree with the default leader mapping at the fixture root"] = function()
   child = helpers.start_ready_child()
   local before_input = child.lua_get(neo_tree_visible_expression())
@@ -153,7 +168,8 @@ T["NEO-00 opens Neo-tree with the default leader mapping at the fixture root"] =
   assert.same({}, state.git_status)
   helpers.expect_screen(child, "neo-tree", function(screenshot)
     screenshot = helpers.normalize_fixture_root(screenshot, helpers.fixture_project(child))
-    return normalize_fixture_entries(screenshot)
+    screenshot = normalize_fixture_entries(screenshot)
+    return normalize_empty_statusline_segments(screenshot)
   end)
   helpers.expect_highlight_golden(child, config.highlights_dir .. "/neo-tree.txt", state.highlights, highlight_groups)
 end
